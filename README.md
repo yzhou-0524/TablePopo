@@ -6,9 +6,9 @@
 
 ## ⬇️ 下载与使用
 
-### 方式一：免安装直装版（推荐给没有装 Python 的朋友）
-1. 前往本仓库右侧的 **[Releases](../../releases)** 页面，下载最新版 `PopoDesktopPet.exe`。
-2. 双击 `PopoDesktopPet.exe` 即可直接运行，Popo 会出现在屏幕右下角任务栏上方！
+### 方式一：Windows 一键安装版（最推荐，无需 Python）
+1. 前往本仓库右侧的 **[Releases](../../releases)** 页面，下载最新版 **`PopoDesktopPet_Setup.exe`**。
+2. 双击运行，点击 **一键安装** 即可自动安装并创建桌面快捷方式，安装完成后 Popo 会直接出现在桌面右下角！（也提供同版本的便携单文件版 `PopoDesktopPet.exe` 供免安装直接双击运行。）
 
 ### 方式二：源码一键运行（需要 Python 3.10+）
 1. 点击页面右上角 **Code → Download ZIP** 解压（或 `git clone` 本仓库）：

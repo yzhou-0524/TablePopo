@@ -14,15 +14,16 @@ SeasonMode = Literal["auto", "winter", "summer", "mild"]
 ActualSeason = Literal["winter", "summer", "mild"]
 
 if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
-    # Bundled standalone Windows .exe (PyInstaller)
+    # Bundled Windows executable (PyInstaller --onefile or --onedir)
     BUNDLE_ROOT = Path(sys._MEIPASS)  # type: ignore[attr-defined]
     APP_ROOT = Path(sys.executable).resolve().parent
+    DATA_DIR = Path(os.environ.get("APPDATA", str(APP_ROOT))) / "TablePopo"
 else:
     BUNDLE_ROOT = Path(__file__).resolve().parent.parent
     APP_ROOT = BUNDLE_ROOT
+    DATA_DIR = APP_ROOT / "data"
 
 ASSETS_DIR = BUNDLE_ROOT / "assets" / "sprites"
-DATA_DIR = APP_ROOT / "data"
 SETTINGS_FILE = DATA_DIR / "settings.json"
 
 
