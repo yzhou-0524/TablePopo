@@ -1,0 +1,25 @@
+# Private real-life cat & personal photos (NEVER publish!)
+Popo日常/
+
+# Python virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# User runtime settings & local build artifacts
+data/
+dist/
+build/
+*.spec
+
+# Local asset generation manifest containing machine-specific absolute paths
+scripts/manifest.json
+assets/raw/
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
