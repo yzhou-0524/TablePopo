@@ -12,6 +12,7 @@ from typing import Literal
 
 SeasonMode = Literal["auto", "winter", "summer", "mild"]
 ActualSeason = Literal["winter", "summer", "mild"]
+OutfitMode = Literal["auto", "always", "never"]
 
 if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
     # Bundled Windows executable (PyInstaller --onefile or --onedir)
@@ -39,6 +40,7 @@ class PetSettings:
     show_bubbles: bool = True
     work_sync_mode: bool = True  # Full-body keyboard & mouse sync mode!
     work_peek_mode: bool = False
+    follow_cursor_gaze: bool = True  # Smooth Live2D-style head & eye tracking toward cursor
     click_through: bool = False
     quiet_companion: bool = False  # Fewer random zoomies during deep work
     work_reminder_minutes: int = 45  # 0 disables gentle break/water reminders
@@ -62,6 +64,39 @@ class PetSettings:
         if self.force_sweater:
             return True
         return self.effective_season(today) == "winter" and self.wear_sweater_in_winter
+
+    @property
+    def outfit_mode(self) -> OutfitMode:
+        if self.force_sweater:
+            return "always"
+        if self.wear_sweater_in_winter:
+            return "auto"
+        return "never"
+
+    def set_outfit_mode(self, mode: OutfitMode) -> None:
+        if mode == "always":
+            self.wear_sweater_in_winter = True
+            self.force_sweater = True
+        elif mode == "auto":
+            self.wear_sweater_in_winter = True
+            self.force_sweater = False
+        else:
+            self.wear_sweater_in_winter = False
+            self.force_sweater = False
+
+    def set_wearing_sweater_now(self, wear: bool, today: datetime.date | None = None) -> bool:
+        """Immediately put on or take off Popo's sweater regardless of season; returns whether state changed."""
+        before = self.should_wear_sweater(today)
+        if wear:
+            if self.effective_season(today) == "winter":
+                self.wear_sweater_in_winter = True
+            else:
+                self.force_sweater = True
+        else:
+            self.force_sweater = False
+            if self.effective_season(today) == "winter":
+                self.wear_sweater_in_winter = False
+        return self.should_wear_sweater(today) != before
 
     def save(self) -> None:
         DATA_DIR.mkdir(parents=True, exist_ok=True)

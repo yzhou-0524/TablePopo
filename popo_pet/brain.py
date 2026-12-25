@@ -102,6 +102,19 @@ class PopoBrain:
         self.typing_streak: int = 0
         self.typing_cheer_cooldown: float = 45.0
 
+        # Synchronized mouse-motion-triggered head & eye gaze in screen space ([-1, 1] x [-1, 1])
+        self.eye_look_x: float = 0.0
+        self.eye_look_y: float = 0.0
+        self.head_look_x: float = 0.0
+        self.head_look_y: float = 0.0
+        self._last_gaze_cx: Optional[float] = None
+        self._last_gaze_cy: Optional[float] = None
+        self._gaze_active_timer: float = 0.0
+        self._gaze_vel_x: float = 0.0
+        self._gaze_vel_y: float = 0.0
+        self._gaze_target_x: float = 0.0
+        self._gaze_target_y: float = 0.0
+
         # Optional active treat on screen
         self.treat: Optional[Treat] = None
 
@@ -161,17 +174,14 @@ class PopoBrain:
         if new_state != "petting":
             self.continuous_pet_time = 0.0
 
-    def current_sprite_name(self) -> str:
-        """Select the exact Popo sprite for the current state & seasonal outfit."""
+    def _base_sprite_name(self) -> str:
+        """Select the bare Popo sprite for the current behavioral state."""
         s = self.state
         if s in DESK_STATES:
             return s
-
-        wearing_sweater = self.settings.should_wear_sweater()
-
         if s == "idle":
-            return "winter_sweater" if wearing_sweater else "idle_sit"
-        if s == "walk" or s == "chase_treat":
+            return "idle_sit"
+        if s in ("walk", "chase_treat"):
             return "walk_1" if self.walk_frame_idx == 0 else "walk_2"
         if s == "play":
             return "play_pounce"
@@ -188,7 +198,7 @@ class PopoBrain:
         if s == "summer_struggle":
             return "summer_struggle"
         if s == "winter_clingy":
-            return "winter_sweater" if (wearing_sweater and int(self.elapsed) % 14 < 7) else "winter_clingy"
+            return "winter_clingy"
         if s == "held_happy":
             return "winter_clingy" if self.season == "winter" else "idle_sit"
         if s == "peek_work":
@@ -196,6 +206,15 @@ class PopoBrain:
         if s == "eat_treat":
             return "happy_pet" if (int(self.elapsed * 4) % 2 == 0) else "nibble_bite"
         return "idle_sit"
+
+    def current_sprite_name(self) -> str:
+        """Select the exact Popo sprite for the current state & seasonal outfit."""
+        base = self._base_sprite_name()
+        if not self.settings.should_wear_sweater():
+            return base
+        if base == "idle_sit":
+            return "winter_sweater"
+        return f"{base}_sweater"
 
     def animation_transform(self) -> tuple[float, float, float, float]:
         """Return procedural (scale_x, scale_y, offset_y, rotation_deg) for 50fps organic motion."""
@@ -211,9 +230,9 @@ class PopoBrain:
             return sx, sy, b * 1.4, rot
 
         if s == "work_desk_mouse":
-            # Subtle living breath & tiny head-lean following mouse direction (keeps mousepad rock-solid!)
+            # Subtle living breath (head & eyes turn smoothly on neck while mousepad stays rock-solid!)
             breath = math.sin(t * 2.5) * 0.008
-            return 1.0 + breath, 1.0 - breath, 0.0, self.mouse_pad_x * 0.9
+            return 1.0 + breath, 1.0 - breath, 0.0, 0.0
 
         if s == "work_desk_idle":
             breath = math.sin(t * 2.4) * 0.012
@@ -584,6 +603,93 @@ class PopoBrain:
 
         return events
 
+    def _update_gaze(
+        self,
+        dt: float,
+        screen_left: float,
+        screen_right: float,
+        floor_y: float,
+        pet_width: float,
+        cursor_x: float,
+        cursor_y: float,
+        input_snap: Optional[InputSnapshot] = None,
+    ) -> None:
+        """Move head & eyes TOGETHER only while the mouse is moving; smoothly return to original rest when still."""
+        if self._last_gaze_cx is None or self._last_gaze_cy is None:
+            self._last_gaze_cx = cursor_x
+            self._last_gaze_cy = cursor_y
+        move_dx = cursor_x - self._last_gaze_cx
+        move_dy = cursor_y - self._last_gaze_cy
+        self._last_gaze_cx = cursor_x
+        self._last_gaze_cy = cursor_y
+
+        mouse_moving = math.hypot(move_dx, move_dy) >= 2.0 or bool(input_snap and input_snap.mouse_moved)
+
+        # Decay mouse-sweep velocity impulse smoothly
+        imp_decay = math.exp(-dt * 4.8)
+        self._gaze_vel_x = max(-1.0, min(1.0, self._gaze_vel_x * imp_decay + move_dx * 0.018))
+        self._gaze_vel_y = max(-1.0, min(1.0, self._gaze_vel_y * imp_decay + move_dy * 0.018))
+
+        if not self.settings.follow_cursor_gaze or self.state == "sleep":
+            self._gaze_active_timer = 0.0
+            self._gaze_target_x = 0.0
+            self._gaze_target_y = 0.0
+        elif self.state == "chase_treat" and self.treat is not None and not self.treat.eaten:
+            face_cx = self.x + pet_width * 0.5
+            face_cy = self.y + pet_width * 0.42
+            self._gaze_active_timer = 0.35
+            self._gaze_target_x = math.tanh((self.treat.x - face_cx) / 260.0)
+            self._gaze_target_y = math.tanh((self.treat.y - face_cy) / 220.0)
+        else:
+            if mouse_moving:
+                self._gaze_active_timer = 0.75
+                if self.state == "summer_sploot":
+                    face_y_frac = 0.76
+                elif self.state == "peek_work":
+                    face_y_frac = 0.50
+                elif self.state in ("walk", "chase_treat"):
+                    face_y_frac = 0.46
+                else:
+                    face_y_frac = 0.34
+
+                face_cx = self.x + pet_width * 0.5
+                face_cy = self.y + pet_width * face_y_frac
+                rel_dx = cursor_x - face_cx
+                rel_dy = cursor_y - face_cy
+                rel_dist = math.hypot(rel_dx, rel_dy)
+
+                # When cursor is near Popo, look directly toward cursor; across the wider screen,
+                # blend screen position + sweep direction so corner-parked Popo turns naturally both left & right!
+                screen_w = max(1.0, screen_right - screen_left)
+                screen_h = max(1.0, floor_y + pet_width)
+                norm_x = max(-1.0, min(1.0, ((cursor_x - screen_left) / screen_w) * 2.0 - 1.0))
+                norm_y = max(-1.0, min(1.0, (cursor_y / screen_h) * 2.0 - 1.0))
+                wide_tx = max(-1.0, min(1.0, norm_x * 0.52 + self._gaze_vel_x * 0.72))
+                wide_ty = max(-1.0, min(1.0, norm_y * 0.45 + self._gaze_vel_y * 0.65))
+
+                near_tx = math.tanh(rel_dx / 240.0)
+                near_ty = math.tanh(rel_dy / 200.0)
+                near_w = max(0.0, min(1.0, 1.0 - (rel_dist - 160.0) / 260.0))
+
+                self._gaze_target_x = max(-1.0, min(1.0, near_tx * near_w + wide_tx * (1.0 - near_w)))
+                self._gaze_target_y = max(-1.0, min(1.0, near_ty * near_w + wide_ty * (1.0 - near_w)))
+            else:
+                self._gaze_active_timer = max(0.0, self._gaze_active_timer - dt)
+                if self._gaze_active_timer <= 0.0:
+                    self._gaze_target_x = 0.0
+                    self._gaze_target_y = 0.0
+
+        # Head and eyes move TOGETHER in exact synchronized unison!
+        returning = self._gaze_active_timer <= 0.0
+        follow = 1.0 - math.exp(-dt * (6.8 if returning else 11.5))
+        self.head_look_x += (self._gaze_target_x - self.head_look_x) * follow
+        self.head_look_y += (self._gaze_target_y - self.head_look_y) * follow
+        if returning and math.hypot(self.head_look_x, self.head_look_y) < 0.012:
+            self.head_look_x = 0.0
+            self.head_look_y = 0.0
+        self.eye_look_x = self.head_look_x
+        self.eye_look_y = self.head_look_y
+
     # --- Main Fixed-Timestep Update ---
 
     def tick(
@@ -602,6 +708,7 @@ class PopoBrain:
         self.nibble_cooldown = max(0.0, self.nibble_cooldown - dt)
         self.patience = min(100.0, self.patience + dt * 2.8)
         self.particle_tick += dt
+        self._update_gaze(dt, screen_left, screen_right, floor_y, pet_width, cursor_x, cursor_y, input_snap)
 
         # Gentle work break reminder (optional)
         if self.settings.work_reminder_minutes > 0:
