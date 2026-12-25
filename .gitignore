@@ -12,7 +12,12 @@ __pycache__/
 data/
 dist/
 build/
+exports/
+backend/jobs/
 *.spec
+*.exe
+*.zip
+小程序头像_*.png
 
 # Local asset generation manifest containing machine-specific absolute paths
 scripts/manifest.json
@@ -23,3 +28,5 @@ assets/raw/
 Thumbs.db
 .vscode/
 .idea/
+微信web开发者工具/
+project.private.config.json

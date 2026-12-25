@@ -6,7 +6,7 @@ import datetime
 import json
 import os
 import sys
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Literal
 
@@ -44,6 +44,7 @@ class PetSettings:
     work_reminder_minutes: int = 45  # 0 disables gentle break/water reminders
     last_x: int | None = None
     last_y: int | None = None
+    pet_outfits: dict[str, str] = field(default_factory=dict)
 
     def effective_season(self, today: datetime.date | None = None) -> ActualSeason:
         if self.season_mode != "auto":

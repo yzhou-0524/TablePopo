@@ -1,0 +1,167 @@
+/* pages/export/export.wxss */
+
+.export-page {
+  padding-bottom: 52rpx;
+}
+
+.center-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.cover-img {
+  width: 180rpx;
+  height: 180rpx;
+}
+
+.build-heading {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #3E2E26;
+  margin-top: 14rpx;
+}
+
+.build-sub {
+  font-size: 23rpx;
+  color: #8F7A6E;
+  margin: 8rpx 0 22rpx;
+}
+
+.bar-track {
+  width: 100%;
+  height: 14rpx;
+  background: #EDE0D0;
+  border-radius: 999rpx;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  background: #F58A42;
+  border-radius: 999rpx;
+  transition: width 0.25s ease;
+}
+
+.ready-pill {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #2E6F40;
+  background: #E4F5E9;
+  padding: 6rpx 22rpx;
+  border-radius: 999rpx;
+  margin-bottom: 18rpx;
+}
+
+.squad-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-bottom: 16rpx;
+}
+
+.squad-img {
+  width: 152rpx;
+  height: 152rpx;
+}
+
+.file-card {
+  width: 100%;
+  background: #FAF5EE;
+  border-radius: 20rpx;
+  padding: 20rpx 22rpx;
+  text-align: left;
+}
+
+.file-name {
+  font-size: 26rpx;
+  font-weight: 800;
+  color: #3E2E26;
+  word-break: break-all;
+}
+
+.file-meta {
+  font-size: 21rpx;
+  color: #8F7A6E;
+  margin-top: 6rpx;
+}
+
+.guide-box {
+  width: 100%;
+  margin-top: 18rpx;
+  text-align: left;
+  padding: 0 6rpx;
+}
+
+.guide-line {
+  font-size: 22rpx;
+  color: #7D6659;
+  line-height: 1.7;
+}
+
+.btn-group {
+  width: 100%;
+  margin-top: 24rpx;
+}
+
+.mt-14 {
+  margin-top: 14rpx;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 12rpx 0;
+  border-bottom: 2rpx solid #F4ECE2;
+  font-size: 23rpx;
+}
+
+.info-row:last-child {
+  border-bottom: none;
+}
+
+.k {
+  color: #917D72;
+  flex-shrink: 0;
+  margin-right: 16rpx;
+}
+
+.v {
+  color: #3E2E26;
+  font-weight: 600;
+  text-align: right;
+  word-break: break-all;
+}
+
+.url-text {
+  font-size: 20rpx;
+  color: #C76824;
+  max-width: 72%;
+}
+
+.err-title {
+  font-size: 29rpx;
+  font-weight: 800;
+  color: #B8423A;
+  margin-bottom: 12rpx;
+}
+
+.err-desc {
+  font-size: 23rpx;
+  color: #826A5E;
+  line-height: 1.6;
+}
+
+.home-link-wrap {
+  margin-top: 26rpx;
+  text-align: center;
+}
+
+.home-link {
+  font-size: 25rpx;
+  font-weight: 600;
+  color: #C76824;
+  padding: 10rpx 24rpx;
+}

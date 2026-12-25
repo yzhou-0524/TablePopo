@@ -1,0 +1,375 @@
+<!-- pages/create/create.wxml — 多宠管理 + 真实卡通化生成 + 自定义行为 -->
+<view class="create-page">
+  <!-- 隐藏的离屏 2D Canvas，用于把用户上传的真实宠物照片卡通化 -->
+  <canvas
+    type="2d"
+    id="petCartoonCanvas"
+    style="position:fixed; left:-9999px; top:-9999px; width:240px; height:240px;"
+  ></canvas>
+
+  <!-- 顶部极简步骤条 -->
+  <view class="step-bar">
+    <view class="step-item active">
+      <view class="step-dot">1</view>
+      <text>形象与行为</text>
+    </view>
+    <view class="step-line"></view>
+    <view class="step-item">
+      <view class="step-dot">2</view>
+      <text>桌面试玩</text>
+    </view>
+    <view class="step-line"></view>
+    <view class="step-item">
+      <view class="step-dot">3</view>
+      <text>导出 EXE</text>
+    </view>
+  </view>
+
+  <!-- 多宠物切换条（支持最多 5 只宠物） -->
+  <view class="pet-bar-wrap">
+    <scroll-view class="pet-bar-scroll" scroll-x enable-flex>
+      <view class="pet-bar">
+        <view
+          class="pet-tab {{activePetIndex === index ? 'active' : ''}}"
+          wx:for="{{pets}}"
+          wx:key="id"
+          data-index="{{index}}"
+          bindtap="onSwitchPet"
+        >
+          <image
+            class="pet-tab-avatar"
+            src="{{item.thumbSrc}}"
+            mode="aspectFill"
+            wx:if="{{item.thumbSrc}}"
+          />
+          <view class="pet-tab-placeholder" wx:else>{{index + 1}}</view>
+          <text class="pet-tab-name">{{item.displayName}}</text>
+          <text
+            class="pet-tab-del"
+            wx:if="{{pets.length > 1}}"
+            data-index="{{index}}"
+            catchtap="onRemovePet"
+          >×</text>
+        </view>
+
+        <view class="pet-tab-add" wx:if="{{pets.length < 5}}" bindtap="onAddPet">
+          + 添加宠物
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <!-- 多宠出场方式（有 2 只及以上宠物时清晰展示） -->
+  <view class="card multi-card" wx:if="{{pets.length > 1}}">
+    <view class="card-header">
+      <text class="card-title">多宠出场方式（已添加 {{pets.length}} 只）</text>
+    </view>
+    <view class="mode-segment">
+      <view
+        class="seg-btn {{multiMode === 'together' ? 'active' : ''}}"
+        data-mode="together"
+        bindtap="onSelectMultiMode"
+      >
+        <view class="seg-main">一起出现</view>
+        <view class="seg-sub">所有宠物同屏陪伴</view>
+      </view>
+      <view
+        class="seg-btn {{multiMode === 'shift' ? 'active' : ''}}"
+        data-mode="shift"
+        bindtap="onSelectMultiMode"
+      >
+        <view class="seg-main">轮流换班</view>
+        <view class="seg-sub">按时间自动轮岗值班</view>
+      </view>
+    </view>
+
+    <view class="shift-row" wx:if="{{multiMode === 'shift'}}">
+      <view class="tag-grid">
+        <view
+          class="tag-pill {{shiftMinutes === item.value ? 'selected' : ''}}"
+          wx:for="{{shiftOptions}}"
+          wx:key="value"
+          data-val="{{item.value}}"
+          bindtap="onSelectShiftMinutes"
+        >{{item.label}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 卡片一：上传宠物照片，实时生成你的专属卡通形象 -->
+  <view class="card">
+    <view class="card-header">
+      <text class="card-title">1. 上传宠物照片</text>
+      <text class="card-tag">{{activePetLabel}}</text>
+    </view>
+
+    <!-- 未上传状态 -->
+    <view class="upload-zone" wx:if="{{!activePet.photoUrl}}" bindtap="onChoosePhoto">
+      <view class="upload-plus">+</view>
+      <view class="upload-title">选择 1~4 张宠物多角度照片</view>
+      <view class="upload-hint">正面照 + 全身/侧面照一起传，四肢花色和体型还原更准</view>
+    </view>
+
+    <!-- 卡通化处理中 -->
+    <view class="gen-panel" wx:if="{{generating}}">
+      <view class="gen-label">{{genStatusText}}</view>
+      <view class="bar-track">
+        <view class="bar-fill" style="width: {{genProgress}}%;"></view>
+      </view>
+    </view>
+
+    <!-- 原图 vs 你的宠物卡通结果 -->
+    <view wx:if="{{activePet.photoUrl && !generating}}">
+      <view class="compare-box">
+        <view class="compare-side">
+          <image class="img-square" src="{{activePet.photoUrl}}" mode="aspectFill" bindtap="onChoosePhoto" />
+          <view class="side-foot">
+            <text class="side-label">上传原图</text>
+            <text class="text-link" bindtap="onChoosePhoto">更换</text>
+          </view>
+        </view>
+        <view class="compare-mid">→</view>
+        <view class="compare-side">
+          <view class="cartoon-preview-bg style-{{activePet.styleId}}">
+            <image class="img-cartoon" src="{{previewPoseSrc}}" mode="aspectFit" />
+          </view>
+          <view class="side-foot">
+            <text class="side-label accent">卡通形象</text>
+            <text class="text-link" bindtap="onRegenerateAvatar">刷新</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 多角度参考图管理条（支持 1~4 张融合，照片越多四肢花色越准！） -->
+      <view class="multi-photo-box" wx:if="{{!activePet.usingSamplePhoto}}">
+        <view class="mp-head">
+          <text class="mp-title">参考照片（{{activePhotoUrls.length}}/4）</text>
+          <text class="mp-hint">补传全身/侧面照更还原</text>
+        </view>
+        <view class="mp-strip">
+          <view class="mp-thumb-wrap" wx:for="{{activePhotoUrls}}" wx:key="*this">
+            <image class="mp-thumb" src="{{item}}" mode="aspectFill" />
+            <text
+              class="mp-del"
+              wx:if="{{activePhotoUrls.length > 1}}"
+              data-index="{{index}}"
+              catchtap="onRemoveRefPhoto"
+            >×</text>
+          </view>
+          <view
+            class="mp-add"
+            wx:if="{{activePhotoUrls.length < 4}}"
+            bindtap="onAddMorePhoto"
+          >+ 补角度</view>
+        </view>
+        <view class="analysis-tip" wx:if="{{activePet.analysisTip}}">{{activePet.analysisTip}}</view>
+      </view>
+
+      <!-- 换衣服（8 套专属衣橱，点一下立刻试穿！） -->
+      <view class="field-label">换衣服（8 套衣橱都将打包进 .exe）</view>
+      <scroll-view class="outfit-scroll" scroll-x enable-flex>
+        <view class="outfit-strip">
+          <view
+            class="outfit-pill {{activePet.outfitId === item.id ? 'active' : ''}}"
+            wx:for="{{outfitOptions}}"
+            wx:key="id"
+            data-id="{{item.id}}"
+            bindtap="onSelectOutfit"
+          >
+            <text class="outfit-ico">{{item.icon}}</text>
+            <text class="outfit-txt">{{item.name}}</text>
+          </view>
+        </view>
+      </scroll-view>
+
+      <!-- 体型 & 画风简洁切换 -->
+      <view class="field-label">2D 全身模型体型</view>
+      <view class="style-row">
+        <view
+          class="style-pill {{activePet.species === item.id ? 'active' : ''}}"
+          wx:for="{{speciesOptions}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="onSelectSpecies"
+        >{{item.name}}</view>
+      </view>
+
+      <view class="field-label">配色画风</view>
+      <view class="style-row">
+        <view
+          class="style-pill {{activePet.styleId === item.id ? 'active' : ''}}"
+          wx:for="{{styleOptions}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="onSelectStyle"
+        >{{item.name}}</view>
+      </view>
+
+      <!-- 该宠物的全套 2D 完整模型动作预览（含手脚走路/敲键盘/趴地/拒抱踢腿） -->
+      <view class="field-label">2D 全身动作预览（共 20 套可动帧）</view>
+      <scroll-view class="pose-scroll" scroll-x enable-flex>
+        <view class="pose-strip">
+          <view
+            class="pose-item {{previewPoseKey === item.key ? 'active' : ''}}"
+            wx:for="{{poseThumbs}}"
+            wx:key="key"
+            data-key="{{item.key}}"
+            data-src="{{item.src}}"
+            bindtap="onSelectPose"
+          >
+            <image class="pose-img" src="{{item.src}}" mode="aspectFit" />
+            <text class="pose-label">{{item.label}}</text>
+          </view>
+        </view>
+      </scroll-view>
+    </view>
+
+    <!-- 快捷使用示范猫（轻量文字入口，不抢视觉） -->
+    <view class="quiet-link-row" wx:if="{{!activePet.usingSamplePhoto}}">
+      <text class="quiet-link" bindtap="onUseSamplePhoto">暂时没照片？使用示范猫 Popo 填充</text>
+    </view>
+
+    <!-- 昵称与年龄 -->
+    <view class="meta-row">
+      <view class="meta-col flex-2">
+        <view class="field-label no-top">昵称</view>
+        <input
+          class="clean-input"
+          placeholder="如：旺财 / Popo"
+          maxlength="12"
+          value="{{activePet.name}}"
+          bindinput="onInputName"
+        />
+      </view>
+      <view class="meta-col flex-1">
+        <view class="field-label no-top">年龄</view>
+        <input
+          class="clean-input"
+          placeholder="3岁"
+          maxlength="6"
+          value="{{activePet.age}}"
+          bindinput="onInputAge"
+        />
+      </view>
+    </view>
+  </view>
+
+  <!-- 卡片二：性格爱好 + 自定义行为 -->
+  <view class="card">
+    <view class="card-header">
+      <text class="card-title">2. 性格与行为设定</text>
+      <text class="card-tag">共 {{behaviors.length}} 项</text>
+    </view>
+
+    <view class="field-label no-top">性格特征</view>
+    <view class="tag-grid">
+      <view
+        class="tag-pill {{item.selected ? 'selected' : ''}}"
+        wx:for="{{personalityList}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="onTogglePersonality"
+      >{{item.label}}</view>
+    </view>
+
+    <view class="field-label">日常爱好</view>
+    <view class="tag-grid">
+      <view
+        class="tag-pill tag-pill-blue {{item.selected ? 'selected' : ''}}"
+        wx:for="{{hobbyList}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="onToggleHobby"
+      >{{item.label}}</view>
+    </view>
+
+    <view class="field-label">补充描述（选填）</view>
+    <textarea
+      class="clean-textarea"
+      placeholder="例如：爱摇尾巴求零食、夏天趴地板不让抱、工作时陪我敲键盘..."
+      maxlength="140"
+      value="{{activePet.customDesc}}"
+      bindinput="onInputDesc"
+    />
+
+    <!-- 自定义行为区域 -->
+    <view class="divider"></view>
+    <view class="custom-header">
+      <text class="custom-title">自定义专属行为</text>
+      <text class="add-custom-btn" bindtap="onToggleCustomForm">
+        {{showCustomForm ? '收起' : '+ 新增行为'}}
+      </text>
+    </view>
+
+    <!-- 展开的新增自定义行为表单 -->
+    <view class="custom-form" wx:if="{{showCustomForm}}">
+      <view class="cf-label">行为名称</view>
+      <input
+        class="clean-input"
+        placeholder="如：催我喝水 / 摇尾巴讨零食"
+        maxlength="14"
+        value="{{cfTitle}}"
+        bindinput="onCfTitle"
+      />
+
+      <view class="cf-label">什么时候触发</view>
+      <view class="tag-grid">
+        <view
+          class="tag-pill {{cfTrigger === item ? 'selected' : ''}}"
+          wx:for="{{triggerOptions}}"
+          wx:key="*this"
+          data-val="{{item}}"
+          bindtap="onSelectCfTrigger"
+        >{{item}}</view>
+      </view>
+
+      <view class="cf-label">对应动作</view>
+      <view class="tag-grid">
+        <view
+          class="tag-pill tag-pill-blue {{cfPoseKey === item.key ? 'selected' : ''}}"
+          wx:for="{{poseOptions}}"
+          wx:key="key"
+          data-key="{{item.key}}"
+          bindtap="onSelectCfPose"
+        >{{item.label}}</view>
+      </view>
+
+      <view class="cf-label">触发时说的台词</view>
+      <input
+        class="clean-input"
+        placeholder="如：汪！别光顾着看屏幕，快喝口水~"
+        maxlength="32"
+        value="{{cfSpeech}}"
+        bindinput="onCfSpeech"
+      />
+
+      <button class="btn-soft mt-18" bindtap="onSaveCustomBehavior">保存这条自定义行为</button>
+    </view>
+
+    <!-- 行为预览列表（含自动生成 + 用户自定义，可删除自定义项） -->
+    <view class="behavior-list">
+      <view class="behavior-row" wx:for="{{behaviors}}" wx:key="id">
+        <image class="b-thumb" src="{{item.sprite}}" mode="aspectFit" />
+        <view class="b-info">
+          <view class="b-top">
+            <text class="b-name">{{item.title}}</text>
+            <text class="b-badge {{item.isCustom ? 'custom' : ''}}">
+              {{item.isCustom ? '自定义' : item.trigger}}
+            </text>
+          </view>
+          <view class="b-desc">{{item.desc}}</view>
+        </view>
+        <text
+          class="b-del"
+          wx:if="{{item.isCustom}}"
+          data-id="{{item.id}}"
+          bindtap="onDeleteCustomBehavior"
+        >删除</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="bottom-cta">
+    <button class="btn-primary" bindtap="onGoPreview">下一步：进入桌面互动试玩</button>
+  </view>
+</view>

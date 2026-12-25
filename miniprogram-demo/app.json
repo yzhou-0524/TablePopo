@@ -1,0 +1,17 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/create/create",
+    "pages/preview/preview",
+    "pages/export/export"
+  ],
+  "window": {
+    "navigationBarBackgroundColor": "#FFF6E5",
+    "navigationBarTitleText": "猫咪桌宠工坊",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#FFF9F0",
+    "backgroundTextStyle": "dark"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

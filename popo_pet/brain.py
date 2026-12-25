@@ -50,8 +50,15 @@ class BrainEvent:
 class PopoBrain:
     """Drives Popo's autonomous seasonal behavior, interactions, and live keyboard/mouse sync."""
 
-    def __init__(self, settings: PetSettings) -> None:
+    def __init__(
+        self,
+        settings: PetSettings,
+        pet_name: str = "Popo",
+        custom_dialogues: Optional[dict[str, str]] = None,
+    ) -> None:
         self.settings = settings
+        self.pet_name = pet_name
+        self.custom_dialogues = custom_dialogues or {}
         self.state: PetState = "idle"
         self.state_timer: float = 4.0
         self.elapsed: float = 0.0
@@ -106,17 +113,25 @@ class PopoBrain:
     def is_in_desk_pose(self) -> bool:
         return self.state in DESK_STATES
 
+    def _line(self, category: str, custom_key: Optional[str] = None) -> str:
+        if custom_key and self.custom_dialogues.get(custom_key):
+            return self.custom_dialogues[custom_key]
+        raw = pick_line(category)
+        if self.pet_name and self.pet_name != "Popo":
+            raw = raw.replace("Popo", self.pet_name)
+        return raw
+
     def init_for_season(self, start_x: float, floor_y: float) -> BrainEvent:
         self.x = start_x
         self.y = floor_y
         if self.settings.work_peek_mode:
             self.enter_state("peek_work", 9999.0)
-            return BrainEvent(speech=pick_line("peek_work"), speech_duration=3.5)
+            return BrainEvent(speech=self._line("peek_work"), speech_duration=3.5)
         if self.settings.work_sync_mode:
             self.facing_left = False
             self.enter_state("work_desk_idle", 9999.0)
             return BrainEvent(
-                speech=pick_line("work_sync_on"),
+                speech=self._line("work_sync_on", "greet"),
                 speech_duration=3.8,
                 particle=("sparkle", 2),
             )
@@ -124,16 +139,16 @@ class PopoBrain:
         s = self.season
         if s == "summer":
             self.enter_state("summer_sploot", random.uniform(10.0, 18.0))
-            return BrainEvent(speech=pick_line("greet_summer"), speech_duration=3.8)
+            return BrainEvent(speech=self._line("greet_summer", "summer_sploot"), speech_duration=3.8)
         if s == "winter":
             self.enter_state("winter_clingy", random.uniform(6.0, 10.0))
             return BrainEvent(
-                speech=pick_line("greet_winter"),
+                speech=self._line("greet_winter", "greet"),
                 speech_duration=3.8,
                 particle=("heart", 2),
             )
         self.enter_state("idle", random.uniform(5.0, 9.0))
-        return BrainEvent(speech=pick_line("greet_mild"), speech_duration=3.5)
+        return BrainEvent(speech=self._line("greet_mild", "greet"), speech_duration=3.5)
 
     def enter_state(self, new_state: PetState, duration: float) -> None:
         self.state = new_state

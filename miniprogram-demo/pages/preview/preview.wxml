@@ -1,0 +1,183 @@
+<!-- pages/preview/preview.wxml — 真正活起来的动态模拟 Windows 桌面试玩页 -->
+<view class="preview-page">
+  <view class="step-bar">
+    <view class="step-item done" bindtap="onBackCreate">
+      <view class="step-dot">✓</view>
+      <text>形象与行为</text>
+    </view>
+    <view class="step-line"></view>
+    <view class="step-item active">
+      <view class="step-dot">2</view>
+      <text>桌面试玩</text>
+    </view>
+    <view class="step-line"></view>
+    <view class="step-item">
+      <view class="step-dot">3</view>
+      <text>导出 EXE</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-header">
+      <text class="card-title">桌面动态试玩</text>
+      <text class="card-tag">{{modeBadge}}</text>
+    </view>
+
+    <!-- 多宠同屏 / 换班切换 -->
+    <view class="multi-control" wx:if="{{pets.length > 1}}">
+      <view class="mini-seg">
+        <view
+          class="mini-seg-item {{multiMode === 'together' ? 'active' : ''}}"
+          data-mode="together"
+          bindtap="onSwitchMultiMode"
+        >一起出现</view>
+        <view
+          class="mini-seg-item {{multiMode === 'shift' ? 'active' : ''}}"
+          data-mode="shift"
+          bindtap="onSwitchMultiMode"
+        >轮流换班</view>
+      </view>
+      <view class="shift-now-btn" wx:if="{{multiMode === 'shift'}}" bindtap="onNextShift">
+        换下一位值班
+      </view>
+      <view class="focus-hint" wx:else>点宠物切换主角</view>
+    </view>
+
+    <!-- 季节切换 -->
+    <view class="season-row">
+      <view
+        class="season-pill {{season === 'winter' ? 'active' : ''}}"
+        data-season="winter"
+        bindtap="onSwitchSeason"
+      >冬天粘人</view>
+      <view
+        class="season-pill {{season === 'summer' ? 'active' : ''}}"
+        data-season="summer"
+        bindtap="onSwitchSeason"
+      >夏天趴地</view>
+      <view
+        class="season-pill {{season === 'mild' ? 'active' : ''}}"
+        data-season="mild"
+        bindtap="onSwitchSeason"
+      >日常办公</view>
+    </view>
+
+    <!-- 动态模拟 Windows 桌面舞台 -->
+    <view class="desktop-frame">
+      <view class="desktop-screen bg-{{season}}">
+        <!-- 动态飘浮粒子（爱心 / 火花 / 汗滴 / 轻咬 / 生气） -->
+        <view
+          class="float-fx"
+          wx:for="{{fxList}}"
+          wx:key="id"
+          style="left: {{item.left}}%; top: {{item.top}}%;"
+        >{{item.text}}</view>
+
+        <!-- 抛出的小零食实体（落地弹跳，宠物会自动冲过去吃！） -->
+        <view
+          class="flying-treat {{treatFalling ? 'drop' : ''}}"
+          wx:if="{{treatVisible}}"
+          style="left: {{treatX}}%;"
+        >🍖</view>
+
+        <!-- 模拟桌面小鼠标光标（晃鼠标模式时实际滑行） -->
+        <view
+          class="fake-cursor"
+          wx:if="{{cursorVisible}}"
+          style="left: {{cursorX}}%; top: {{cursorY}}%;"
+        >🖱️</view>
+
+        <!-- 对话气泡（跟随当前互动宠物上方） -->
+        <view class="speech-bubble" wx:if="{{speech}}">{{speech}}</view>
+
+        <!-- 真正能左右走动、跳跃、扑食、连续打字的动态角色层 -->
+        <view class="actors-layer">
+          <view
+            class="actor-mover"
+            wx:for="{{visibleActors}}"
+            wx:key="id"
+            style="left: {{item.posX}}%; bottom: {{item.posY}}rpx;"
+            data-idx="{{item.petIndex}}"
+            bindtap="onTapActor"
+          >
+            <view class="actor-motion {{item.animClass}} {{item.flipX ? 'flip-x' : ''}}">
+              <image class="actor-img size-{{visibleActors.length}}" src="{{item.sprite}}" mode="aspectFit" />
+            </view>
+            <view class="actor-name-pill {{item.isFocused ? 'focused' : ''}}" wx:if="{{pets.length > 1}}">
+              {{item.name}}
+            </view>
+          </view>
+        </view>
+
+        <view class="win-bar">
+          <text>Windows 桌面 · {{activityStatus}}</text>
+          <text>{{focusedPetName}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 实时换衣服衣橱条（8 套衣服都能在模拟桌面上直接试穿！） -->
+    <view class="section-label">👗 给 {{focusedPetName}} 实时换衣服</view>
+    <scroll-view class="outfit-scroll" scroll-x enable-flex>
+      <view class="outfit-strip">
+        <view
+          class="outfit-pill {{focusedOutfitId === item.id ? 'active' : ''}}"
+          wx:for="{{outfitOptions}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="onSwitchOutfit"
+        >
+          <text class="outfit-ico">{{item.icon}}</text>
+          <text class="outfit-txt">{{item.name}}</text>
+        </view>
+      </view>
+    </scroll-view>
+
+    <!-- 互动动作按钮（每个按钮都有真实连贯动画！） -->
+    <view class="section-label">点击触发实时动态效果（对象：{{focusedPetName}}）</view>
+    <view class="action-grid">
+      <view class="act-chip" bindtap="onActPet">摸摸头</view>
+      <view class="act-chip" bindtap="onActPoke">戳一戳</view>
+      <view class="act-chip" bindtap="onActHold">抱起来</view>
+      <view class="act-chip {{isTypingLoop ? 'running' : ''}}" bindtap="onActType">
+        {{isTypingLoop ? '停敲键盘' : '连敲键盘'}}
+      </view>
+      <view class="act-chip {{isMouseLoop ? 'running' : ''}}" bindtap="onActMouse">
+        {{isMouseLoop ? '停晃鼠标' : '晃动鼠标'}}
+      </view>
+      <view class="act-chip" bindtap="onActTreat">抛零食追捕</view>
+    </view>
+
+    <!-- 用户自定义行为试玩 -->
+    <view wx:if="{{customBehaviors.length > 0}}">
+      <view class="section-label">试玩你自定义的行为</view>
+      <view class="tag-grid">
+        <view
+          class="custom-run-pill"
+          wx:for="{{customBehaviors}}"
+          wx:key="id"
+          data-index="{{index}}"
+          bindtap="onRunCustomBehavior"
+        >▶ {{item.title}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="card-header">
+      <text class="card-title">{{focusedPetName}} 的开机欢迎语（选填）</text>
+    </view>
+    <input
+      class="clean-input"
+      placeholder="{{defaultGreet}}"
+      maxlength="30"
+      value="{{customCatchphrase}}"
+      bindinput="onInputCatchphrase"
+    />
+  </view>
+
+  <view class="footer-wrap">
+    <button class="btn-primary" bindtap="onGoExport">下一步：生成一键安装 .exe</button>
+    <button class="btn-secondary mt-16" bindtap="onBackCreate">返回修改宠物或行为</button>
+  </view>
+</view>

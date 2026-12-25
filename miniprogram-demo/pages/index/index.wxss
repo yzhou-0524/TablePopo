@@ -1,0 +1,155 @@
+/* pages/index/index.wxss — 留白清爽、柔和细腻的奶油卡片 */
+
+.home-page {
+  padding-top: 20rpx;
+}
+
+.hero-card {
+  margin: 8rpx 28rpx 0;
+  background: linear-gradient(180deg, #FFF7E8 0%, #FFFFFF 55%);
+  border: 2rpx solid #F0E5D7;
+  border-radius: 32rpx;
+  padding: 36rpx 30rpx 36rpx;
+  box-shadow: 0 10rpx 28rpx rgba(92, 67, 56, 0.06);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.hero-speech {
+  background: #FFFFFF;
+  border: 2rpx solid #EFE2D2;
+  border-radius: 999rpx;
+  padding: 10rpx 26rpx;
+  font-size: 23rpx;
+  font-weight: 600;
+  color: #6B5245;
+  margin-bottom: 16rpx;
+}
+
+.hero-mascot-wrap {
+  margin-bottom: 12rpx;
+}
+
+.hero-mascot {
+  width: 224rpx;
+  height: 224rpx;
+  animation: gentleBob 2.8s ease-in-out infinite;
+}
+
+@keyframes gentleBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6rpx); }
+}
+
+.hero-title {
+  font-size: 36rpx;
+  font-weight: 800;
+  color: #3E2E26;
+  margin-top: 8rpx;
+}
+
+.hero-sub {
+  font-size: 24rpx;
+  color: #8F7B70;
+  line-height: 1.55;
+  margin: 12rpx 8rpx 28rpx;
+}
+
+.hero-actions {
+  width: 100%;
+}
+
+.mt-18 {
+  margin-top: 16rpx;
+}
+
+.step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.step-row {
+  display: flex;
+  align-items: flex-start;
+}
+
+.step-num {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 50%;
+  background: #FFF0DF;
+  color: #D9722A;
+  font-size: 24rpx;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-right: 18rpx;
+  margin-top: 2rpx;
+}
+
+.step-copy {
+  flex: 1;
+}
+
+.step-h {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #45342C;
+}
+
+.step-p {
+  font-size: 22rpx;
+  color: #937F74;
+  margin-top: 4rpx;
+  line-height: 1.45;
+}
+
+.saved-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+}
+
+.saved-item {
+  display: flex;
+  align-items: center;
+  background: #FAF6F0;
+  border-radius: 20rpx;
+  padding: 16rpx 18rpx;
+}
+
+.saved-thumb {
+  width: 82rpx;
+  height: 82rpx;
+  border-radius: 18rpx;
+  background: #FFFFFF;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.saved-info {
+  flex: 1;
+}
+
+.saved-name {
+  font-size: 27rpx;
+  font-weight: 700;
+  color: #3E2E26;
+}
+
+.saved-meta {
+  font-size: 22rpx;
+  color: #968176;
+  margin-top: 4rpx;
+}
+
+.saved-go {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #D9722A;
+}

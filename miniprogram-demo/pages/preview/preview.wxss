@@ -1,0 +1,442 @@
+/* pages/preview/preview.wxss — 真正流畅动起来的桌宠动画样式 */
+
+.preview-page {
+  padding-bottom: 48rpx;
+}
+
+.multi-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  margin-bottom: 16rpx;
+}
+
+.mini-seg {
+  display: inline-flex;
+  background: #F5ECE1;
+  border-radius: 999rpx;
+  padding: 4rpx;
+}
+
+.mini-seg-item {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: #8A7467;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+}
+
+.mini-seg-item.active {
+  background: #FFFFFF;
+  color: #D46C22;
+  font-weight: 700;
+  box-shadow: 0 2rpx 8rpx rgba(92, 67, 56, 0.08);
+}
+
+.shift-now-btn {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #FFFFFF;
+  background: #F58A42;
+  padding: 10rpx 20rpx;
+  border-radius: 999rpx;
+}
+
+.focus-hint {
+  font-size: 20rpx;
+  color: #9C887C;
+}
+
+.season-row {
+  display: flex;
+  gap: 10rpx;
+  margin-bottom: 18rpx;
+}
+
+.season-pill {
+  flex: 1;
+  text-align: center;
+  font-size: 23rpx;
+  font-weight: 600;
+  color: #826D61;
+  background: #FAF5EE;
+  border: 2rpx solid transparent;
+  border-radius: 999rpx;
+  padding: 10rpx 0;
+}
+
+.season-pill.active {
+  background: #FFEBD6;
+  color: #C45D18;
+  border-color: #F5B57D;
+  font-weight: 700;
+}
+
+.desktop-frame {
+  background: #3F332E;
+  border-radius: 24rpx;
+  padding: 10rpx;
+}
+
+.desktop-screen {
+  position: relative;
+  height: 410rpx;
+  border-radius: 16rpx;
+  overflow: hidden;
+}
+
+.bg-winter {
+  background: linear-gradient(180deg, #D9ECFA 0%, #F2F8FD 65%, #FFF8EE 100%);
+}
+
+.bg-summer {
+  background: linear-gradient(180deg, #FFF3D4 0%, #FFE7BF 68%, #F8DFBA 100%);
+}
+
+.bg-mild {
+  background: linear-gradient(180deg, #FBF0E6 0%, #FFF9F2 72%, #F4ECE2 100%);
+}
+
+.speech-bubble {
+  position: absolute;
+  top: 24rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 86%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: rgba(255, 253, 248, 0.96);
+  border: 2rpx solid #E5D4C2;
+  border-radius: 999rpx;
+  padding: 10rpx 24rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: #4A372E;
+  z-index: 8;
+  box-shadow: 0 4rpx 12rpx rgba(74, 55, 46, 0.08);
+}
+
+/* 飘浮粒子特效 */
+.float-fx {
+  position: absolute;
+  font-size: 28rpx;
+  font-weight: 800;
+  color: #DF5A52;
+  z-index: 9;
+  pointer-events: none;
+  animation: fxRise 0.95s ease-out forwards;
+}
+
+@keyframes fxRise {
+  0% { transform: translate(-50%, 10rpx) scale(0.75); opacity: 0; }
+  20% { transform: translate(-50%, -10rpx) scale(1.1); opacity: 1; }
+  100% { transform: translate(-50%, -58rpx) scale(0.95); opacity: 0; }
+}
+
+/* 抛出的零食 */
+.flying-treat {
+  position: absolute;
+  bottom: 54rpx;
+  transform: translateX(-50%);
+  font-size: 40rpx;
+  z-index: 6;
+  transition: left 0.3s ease;
+}
+
+.flying-treat.drop {
+  animation: treatDrop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes treatDrop {
+  0% { transform: translate(-50%, -130rpx) rotate(-25deg); opacity: 0.4; }
+  70% { transform: translate(-50%, 4rpx) rotate(10deg); opacity: 1; }
+  85% { transform: translate(-50%, -14rpx) rotate(-5deg); }
+  100% { transform: translate(-50%, 0) rotate(0); }
+}
+
+/* 晃动中的虚拟鼠标 */
+.fake-cursor {
+  position: absolute;
+  font-size: 32rpx;
+  z-index: 7;
+  transition: left 0.38s ease-in-out, top 0.38s ease-in-out;
+  pointer-events: none;
+}
+
+/* 角色可移动画布层 */
+.actors-layer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 44rpx;
+  z-index: 5;
+}
+
+.actor-mover {
+  position: absolute;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: left 0.85s ease-in-out, bottom 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.actor-motion {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.actor-motion.flip-x .actor-img {
+  transform: scaleX(-1);
+}
+
+.actor-img {
+  width: 204rpx;
+  height: 204rpx;
+}
+
+.actor-img.size-2 {
+  width: 176rpx;
+  height: 176rpx;
+}
+
+.actor-img.size-3 {
+  width: 148rpx;
+  height: 148rpx;
+}
+
+.actor-img.size-4,
+.actor-img.size-5 {
+  width: 120rpx;
+  height: 120rpx;
+}
+
+.actor-name-pill {
+  font-size: 19rpx;
+  font-weight: 700;
+  color: #6B5549;
+  background: rgba(255, 255, 255, 0.88);
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+  margin-top: -6rpx;
+}
+
+.actor-name-pill.focused {
+  background: #F58A42;
+  color: #FFFFFF;
+}
+
+/* 各种活灵活现的连续动画 */
+.anim-breathe {
+  animation: softBreathe 2.4s ease-in-out infinite;
+}
+
+@keyframes softBreathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.03, 0.97); }
+}
+
+.anim-walk {
+  animation: walkHop 0.34s ease-in-out infinite;
+}
+
+@keyframes walkHop {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-14rpx) rotate(3deg); }
+}
+
+.anim-type {
+  animation: typeRap 0.2s ease-in-out infinite;
+}
+
+@keyframes typeRap {
+  0%, 100% { transform: scale(1.03, 0.96) translateY(2rpx); }
+  50% { transform: scale(0.98, 1.03) translateY(-4rpx); }
+}
+
+.anim-mouse {
+  animation: mouseSway 0.75s ease-in-out infinite;
+}
+
+@keyframes mouseSway {
+  0%, 100% { transform: translateX(-8rpx) rotate(-2deg); }
+  50% { transform: translateX(10rpx) rotate(2.5deg); }
+}
+
+.anim-purr {
+  animation: purrSway 0.55s ease-in-out infinite;
+}
+
+@keyframes purrSway {
+  0%, 100% { transform: rotate(-4deg) scale(1.02, 0.98); }
+  50% { transform: rotate(4deg) scale(0.99, 1.02); }
+}
+
+.anim-shake {
+  animation: angryShake 0.16s ease-in-out infinite;
+}
+
+@keyframes angryShake {
+  0%, 100% { transform: translateX(-6rpx) rotate(-4deg); }
+  50% { transform: translateX(6rpx) rotate(4deg); }
+}
+
+.anim-chomp {
+  animation: biteLunge 0.32s ease-in-out 3;
+}
+
+@keyframes biteLunge {
+  0%, 100% { transform: translateX(0) rotate(0) scale(1); }
+  45% { transform: translateX(14rpx) rotate(7deg) scale(1.07, 0.94); }
+}
+
+.anim-wiggle {
+  animation: struggleKick 0.18s ease-in-out infinite;
+}
+
+@keyframes struggleKick {
+  0%, 100% { transform: rotate(-11deg) scale(1.04, 0.96); }
+  50% { transform: rotate(11deg) scale(0.96, 1.04); }
+}
+
+.anim-hold {
+  animation: cozySway 1.5s ease-in-out infinite;
+}
+
+@keyframes cozySway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+
+.anim-jump {
+  animation: happyJump 0.42s ease-in-out 2;
+}
+
+@keyframes happyJump {
+  0%, 100% { transform: translateY(0) scale(1.04, 0.95); }
+  50% { transform: translateY(-28rpx) scale(0.96, 1.06); }
+}
+
+.win-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 44rpx;
+  background: rgba(42, 46, 56, 0.88);
+  color: #E2E6EC;
+  font-size: 20rpx;
+  padding: 0 20rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 10;
+}
+
+.section-label {
+  font-size: 23rpx;
+  font-weight: 700;
+  color: #7D6659;
+  margin: 22rpx 0 12rpx;
+}
+
+.outfit-scroll {
+  width: 100%;
+  white-space: nowrap;
+}
+
+.outfit-strip {
+  display: inline-flex;
+  gap: 10rpx;
+  padding-bottom: 4rpx;
+}
+
+.outfit-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 10rpx 16rpx;
+  background: #FAF5EE;
+  border: 2rpx solid #EDE2D5;
+  border-radius: 999rpx;
+  flex-shrink: 0;
+}
+
+.outfit-pill.active {
+  background: #FFEBD6;
+  border-color: #F58A42;
+}
+
+.outfit-ico {
+  font-size: 22rpx;
+}
+
+.outfit-txt {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: #5C463B;
+}
+
+.outfit-pill.active .outfit-txt {
+  color: #C45D18;
+  font-weight: 700;
+}
+
+.action-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12rpx;
+}
+
+.act-chip {
+  text-align: center;
+  background: #FAF5EE;
+  border: 2rpx solid #ECE0D2;
+  border-radius: 18rpx;
+  padding: 18rpx 8rpx;
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #4A372E;
+}
+
+.act-chip.running {
+  background: #FFE5C9;
+  border-color: #F58A42;
+  color: #C45D18;
+}
+
+.act-chip:active {
+  background: #FFEBD6;
+}
+
+.custom-run-pill {
+  font-size: 23rpx;
+  font-weight: 700;
+  color: #2E6F40;
+  background: #EAF6EE;
+  border: 2rpx solid #B8E2C5;
+  padding: 10rpx 20rpx;
+  border-radius: 999rpx;
+}
+
+.clean-input {
+  height: 76rpx;
+  background: #FAF6F0;
+  border: 2rpx solid #EDE1D3;
+  border-radius: 16rpx;
+  padding: 0 20rpx;
+  font-size: 25rpx;
+  color: #3E2E26;
+}
+
+.footer-wrap {
+  margin: 26rpx 28rpx 0;
+}
+
+.mt-16 {
+  margin-top: 16rpx;
+}

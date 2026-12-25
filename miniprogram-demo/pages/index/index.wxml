@@ -1,0 +1,73 @@
+<!-- pages/index/index.wxml — 清爽简约的暖奶油欢迎首页 -->
+<view class="home-page">
+  <view class="hero-card">
+    <view class="hero-speech" wx:if="{{mascotSpeech}}">{{mascotSpeech}}</view>
+
+    <view class="hero-mascot-wrap" bindtap="onTapMascot">
+      <image class="hero-mascot" src="{{mascotSprite}}" mode="aspectFit" />
+    </view>
+
+    <view class="hero-title">给毛孩子做一只电脑桌宠</view>
+    <view class="hero-sub">传照片生成卡通形象 · 支持多宠同屏或换班 · 导出双击可装的 EXE</view>
+
+    <view class="hero-actions">
+      <button class="btn-primary" bindtap="onStartNew">上传宠物照片，开始制作</button>
+      <button class="btn-secondary mt-18" bindtap="onTryPopoSample">用示范猫 Popo 直接体验</button>
+    </view>
+  </view>
+
+  <!-- 简洁三步流程卡 -->
+  <view class="card">
+    <view class="card-header">
+      <text class="card-title">制作流程</text>
+      <text class="card-tag">3 步完成</text>
+    </view>
+    <view class="step-list">
+      <view class="step-row">
+        <view class="step-num">1</view>
+        <view class="step-copy">
+          <view class="step-h">上传照片，实时生成你的宠物卡通形象</view>
+          <view class="step-p">支持添加多只猫猫狗狗，可设为一起出现或定时换班</view>
+        </view>
+      </view>
+      <view class="step-row">
+        <view class="step-num">2</view>
+        <view class="step-copy">
+          <view class="step-h">设定性格爱好，或自由添加自定义行为</view>
+          <view class="step-p">敲键盘、滑鼠标、冬粘人、夏趴地、自定义口头禅与触发动作</view>
+        </view>
+      </view>
+      <view class="step-row">
+        <view class="step-num">3</view>
+        <view class="step-copy">
+          <view class="step-h">试玩满意后，导出 Windows 一键安装 .exe</view>
+          <view class="step-p">发到电脑双击即可安装，无需 Python 环境</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 我的桌宠小队记录 -->
+  <view class="card" wx:if="{{savedTeams.length > 0}}">
+    <view class="card-header">
+      <text class="card-title">我的桌宠记录</text>
+      <text class="card-tag">{{savedTeams.length}} 组</text>
+    </view>
+    <view class="saved-list">
+      <view
+        class="saved-item"
+        wx:for="{{savedTeams}}"
+        wx:key="id"
+        data-index="{{index}}"
+        bindtap="onOpenSavedTeam"
+      >
+        <image class="saved-thumb" src="{{item.coverSprite}}" mode="aspectFill" />
+        <view class="saved-info">
+          <view class="saved-name">{{item.displayTitle}}</view>
+          <view class="saved-meta">{{item.modeText}} · {{item.updatedAt}}</view>
+        </view>
+        <text class="saved-go">打开 ›</text>
+      </view>
+    </view>
+  </view>
+</view>

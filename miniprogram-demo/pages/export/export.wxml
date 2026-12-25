@@ -1,0 +1,101 @@
+<!-- pages/export/export.wxml — 真实编译并导出属于用户自己的 Windows 一键安装 .exe -->
+<view class="export-page">
+  <view class="step-bar">
+    <view class="step-item done">
+      <view class="step-dot">✓</view>
+      <text>形象与行为</text>
+    </view>
+    <view class="step-line"></view>
+    <view class="step-item done">
+      <view class="step-dot">✓</view>
+      <text>桌面试玩</text>
+    </view>
+    <view class="step-line"></view>
+    <view class="step-item active">
+      <view class="step-dot">3</view>
+      <text>导出 EXE</text>
+    </view>
+  </view>
+
+  <!-- 真实编译中 -->
+  <view class="card center-box" wx:if="{{building}}">
+    <image class="cover-img" src="{{coverSprite}}" mode="aspectFit" />
+    <view class="build-heading">正在真实编译你的专属 Windows 安装包...</view>
+    <view class="build-sub">{{buildStepText}}</view>
+    <view class="bar-track">
+      <view class="bar-fill" style="width: {{buildPct}}%;"></view>
+    </view>
+  </view>
+
+  <!-- 编译报错（例如本地打包服务未开启） -->
+  <view class="card center-box" wx:if="{{!building && buildError}}">
+    <view class="err-title">未连接到本地 EXE 打包服务</view>
+    <view class="err-desc">{{buildError}}</view>
+    <view class="btn-group">
+      <button class="btn-primary" bindtap="onRetryBuild">重新编译我的专属 .exe</button>
+      <button class="btn-soft mt-14" bindtap="onCopyProfileJson">先复制行为配置 JSON</button>
+    </view>
+  </view>
+
+  <!-- 真实编译完成！展示用户自己的专属 .exe 下载链接 -->
+  <view class="card center-box" wx:if="{{!building && !buildError}}">
+    <view class="ready-pill">专属安装包已真实编译完成</view>
+
+    <view class="squad-row">
+      <image
+        class="squad-img"
+        wx:for="{{petCovers}}"
+        wx:key="id"
+        src="{{item.sprite}}"
+        mode="aspectFit"
+      />
+    </view>
+
+    <view class="file-card">
+      <view class="file-name">{{installerName}}</view>
+      <view class="file-meta">Windows 10/11 · {{sizeMB}} MB · 含 2D 全身模型、8 套衣橱与自定义行为</view>
+    </view>
+
+    <view class="guide-box">
+      <view class="guide-line">1. 点击下方复制专属直链，在浏览器粘贴即可下载安装</view>
+      <view class="guide-line">2. 同时已自动保存到本机：{{localPath}}</view>
+    </view>
+
+    <view class="btn-group">
+      <button class="btn-primary" bindtap="onCopyExeLink">复制我的专属 .exe 下载链接</button>
+      <button class="btn-soft mt-14" bindtap="onCopyLocalPath">复制本机安装包路径</button>
+      <button class="btn-secondary mt-14" bindtap="onCopyProfileJson">复制行为配置 JSON</button>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{!building && !buildError}}">
+    <view class="card-header">
+      <text class="card-title">专属安装包内容</text>
+      <text class="card-tag">{{petCount}} 只宠物</text>
+    </view>
+    <view class="info-row">
+      <text class="k">包含宠物</text>
+      <text class="v">{{petNamesText}}</text>
+    </view>
+    <view class="info-row">
+      <text class="k">出场方式</text>
+      <text class="v">{{modeLabel}}</text>
+    </view>
+    <view class="info-row">
+      <text class="k">出场穿搭</text>
+      <text class="v">{{outfitSummary}}（桌面右键可随时换装）</text>
+    </view>
+    <view class="info-row">
+      <text class="k">行为规则</text>
+      <text class="v">共 {{totalBehaviors}} 项（含 {{customCount}} 项自定义）</text>
+    </view>
+    <view class="info-row">
+      <text class="k">直链地址</text>
+      <text class="v url-text">{{downloadUrl}}</text>
+    </view>
+  </view>
+
+  <view class="home-link-wrap" wx:if="{{!building}}">
+    <text class="home-link" bindtap="onBackHome">返回首页，再做一只新桌宠</text>
+  </view>
+</view>

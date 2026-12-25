@@ -108,6 +108,7 @@ class PopoPetWindow(QWidget):
         brain: PopoBrain,
         settings: PetSettings,
         menu_builder: Callable[[], QMenu],
+        start_offset_x: int = 0,
     ) -> None:
         super().__init__(None)
         self.sprites = sprites
@@ -140,10 +141,10 @@ class PopoPetWindow(QWidget):
         # Position Popo nicely on primary screen bottom-right work corner (above taskbar)
         avail = self._current_available_rect()
         floor_y = self._floor_y_for_rect(avail)
-        if settings.last_x is not None:
+        if settings.last_x is not None and start_offset_x == 0:
             start_x = float(max(avail.left(), min(avail.right() - self.sprite_px, settings.last_x)))
         else:
-            start_x = float(avail.right() - self.sprite_px - 80)
+            start_x = float(max(avail.left() + 20, avail.right() - self.sprite_px - 80 - start_offset_x))
 
         ev = self.brain.init_for_season(start_x, floor_y)
         self._sync_window_pos()
@@ -310,9 +311,24 @@ class PopoPetWindow(QWidget):
         self.brain.enter_state("nibble", 1.8)
         from .dialogue import pick_line
 
-        self.say(pick_line("nibble"), 3.4)
+        self.say(self.brain.custom_dialogues.get("nibble") or pick_line("nibble").replace("Popo", self.brain.pet_name), 3.4)
         self.spawn_particle("bite", 1)
         self.spawn_particle("heart", 1)
+
+    def trigger_custom_behavior(self, pose_key: str, speech: str) -> None:
+        pose_map = {
+            "happy_pet": "petting",
+            "nibble_bite": "nibble",
+            "work_desk_type_l": "work_desk_type_l",
+            "angry_airplane": "angry",
+            "summer_sploot": "summer_sploot",
+            "winter_sweater": "winter_clingy",
+        }
+        state = pose_map.get(pose_key, "petting")
+        self.brain.enter_state(state, 3.0)  # type: ignore[arg-type]
+        if speech:
+            self.say(speech, 3.8)
+        self.spawn_particle("sparkle", 2)
 
     def apply_event(self, ev: Optional[BrainEvent]) -> None:
         self._handle_event(ev)
