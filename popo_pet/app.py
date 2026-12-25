@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 from .brain import PopoBrain
 from .config import (
     ASSETS_DIR,
+    OutfitMode,
     PetSettings,
     SeasonMode,
     is_autostart_enabled,
@@ -128,9 +129,18 @@ class PopoAppController(QObject):
         header.setEnabled(False)
         menu.addAction(header)
 
-        stats = QAction(f"   心情 {mood}  |  耐心 {patience}", menu)
+        outfit_badge = "🧥 小棉袄" if self.settings.should_wear_sweater() else "🐱 原毛毛"
+        stats = QAction(f"   心情 {mood}  |  耐心 {patience}  |  {outfit_badge}", menu)
         stats.setEnabled(False)
         menu.addAction(stats)
+        menu.addSeparator()
+
+        # Quick one-click outfit toggle (works immediately in ALL modes & seasons!)
+        act_wear_now = QAction("🧥 穿上橘棕色小棉袄", menu)
+        act_wear_now.setCheckable(True)
+        act_wear_now.setChecked(self.settings.should_wear_sweater())
+        act_wear_now.triggered.connect(self._toggle_wear_sweater_now)
+        menu.addAction(act_wear_now)
         menu.addSeparator()
 
         # Fun interactive actions
@@ -159,6 +169,12 @@ class PopoAppController(QObject):
         act_peek.setChecked(self.settings.work_peek_mode)
         act_peek.triggered.connect(self._toggle_work_peek)
         menu.addAction(act_peek)
+
+        act_gaze = QAction("👁️ 眼神和头跟随鼠标", menu)
+        act_gaze.setCheckable(True)
+        act_gaze.setChecked(self.settings.follow_cursor_gaze)
+        act_gaze.triggered.connect(self._toggle_cursor_gaze)
+        menu.addAction(act_gaze)
 
         act_quiet = QAction("🤫 安静陪伴 (工作时不乱跑)", menu)
         act_quiet.setCheckable(True)
@@ -204,17 +220,21 @@ class PopoAppController(QObject):
             season_menu.addAction(act)
 
         season_menu.addSeparator()
-        act_auto_sweater = QAction("🧥 冬天自动穿小棉袄", season_menu)
-        act_auto_sweater.setCheckable(True)
-        act_auto_sweater.setChecked(self.settings.wear_sweater_in_winter)
-        act_auto_sweater.triggered.connect(self._toggle_winter_sweater)
-        season_menu.addAction(act_auto_sweater)
-
-        act_force_sweater = QAction("🧡 现在就穿上橘棕色小棉袄", season_menu)
-        act_force_sweater.setCheckable(True)
-        act_force_sweater.setChecked(self.settings.force_sweater)
-        act_force_sweater.triggered.connect(self._toggle_force_sweater)
-        season_menu.addAction(act_force_sweater)
+        outfit_group = QActionGroup(season_menu)
+        outfit_group.setExclusive(True)
+        outfit_choices: list[tuple[OutfitMode, str]] = [
+            ("auto", "🗓️ 冬天自动穿小棉袄（其他季节不穿）"),
+            ("always", "🧡 一直穿着橘棕色小棉袄（全季节）"),
+            ("never", "🐱 暂不穿衣服（展示原毛毛）"),
+        ]
+        cur_outfit = self.settings.outfit_mode
+        for omode, olabel in outfit_choices:
+            act = QAction(olabel, season_menu)
+            act.setCheckable(True)
+            act.setChecked(cur_outfit == omode)
+            act.triggered.connect(lambda _chk=False, m=omode: self._set_outfit_mode(m))
+            outfit_group.addAction(act)
+            season_menu.addAction(act)
 
         # Size submenu
         size_menu = menu.addMenu("🔍 体型大小")
@@ -260,8 +280,10 @@ class PopoAppController(QObject):
     # --- Menu Handlers ---
 
     def _set_season_mode(self, mode: SeasonMode) -> None:
+        was_wearing = self.settings.should_wear_sweater()
         self.settings.season_mode = mode
         self.settings.save()
+        now_wearing = self.settings.should_wear_sweater()
         if not self.settings.work_peek_mode and not self.settings.work_sync_mode:
             s = self.brain.season
             if s == "summer":
@@ -282,21 +304,38 @@ class PopoAppController(QObject):
                 self.window.say("已切到冬天模式！上班陪你敲键盘，抱我也开心~", 3.4)
             else:
                 self.window.say("已切到春秋活泼模式！一起搬砖~", 3.0)
+        if now_wearing and not was_wearing:
+            self.window.spawn_particle("sparkle", 2)
+        self.window.update()
         self._rebuild_tray_menu()
 
-    def _toggle_winter_sweater(self, checked: bool) -> None:
-        self.settings.wear_sweater_in_winter = checked
+    def _toggle_wear_sweater_now(self, checked: bool) -> None:
+        self.settings.set_wearing_sweater_now(checked)
         self.settings.save()
-        if self.brain.season == "winter":
-            self.window.say(pick_line("sweater_on" if checked else "sweater_off"), 2.8)
+        now_wearing = self.settings.should_wear_sweater()
+        self.window.say(pick_line("sweater_on" if now_wearing else "sweater_off"), 2.8)
+        if now_wearing:
+            self.window.spawn_particle("sparkle", 2)
+        self.window.update()
         self._rebuild_tray_menu()
 
-    def _toggle_force_sweater(self, checked: bool) -> None:
-        self.settings.force_sweater = checked
+    def _set_outfit_mode(self, mode: OutfitMode) -> None:
+        was_wearing = self.settings.should_wear_sweater()
+        self.settings.set_outfit_mode(mode)
         self.settings.save()
-        self.window.say(pick_line("sweater_on" if checked else "sweater_off"), 2.8)
-        if checked and self.brain.state not in ("peek_work", "summer_struggle"):
-            self.brain.enter_state("idle", 7.0)
+        now_wearing = self.settings.should_wear_sweater()
+        if now_wearing != was_wearing:
+            self.window.say(pick_line("sweater_on" if now_wearing else "sweater_off"), 2.8)
+            if now_wearing:
+                self.window.spawn_particle("sparkle", 2)
+        elif mode == "auto":
+            self.window.say("好哒！已设为冬天自动穿小棉袄~", 2.6)
+        elif mode == "always":
+            self.window.say("好哒！四季都穿着橘棕色小棉袄陪你~", 2.8)
+            self.window.spawn_particle("sparkle", 2)
+        else:
+            self.window.say("好哒！暂时都不穿衣服，展示原毛毛~", 2.6)
+        self.window.update()
         self._rebuild_tray_menu()
 
     def _toggle_work_sync(self, checked: bool) -> None:
@@ -336,6 +375,13 @@ class PopoAppController(QObject):
         self.settings.quiet_companion = checked
         self.settings.save()
         self.window.say("好哒，我安安静静陪你工作~" if checked else "好耶，可以自由溜达啦！", 2.8)
+        self._rebuild_tray_menu()
+
+    def _toggle_cursor_gaze(self, checked: bool) -> None:
+        self.settings.follow_cursor_gaze = checked
+        self.settings.save()
+        self.window.say("盯住你的鼠标啦！头和眼睛都会跟着转~" if checked else "好哒，先专心看前面~", 2.8)
+        self.window.update()
         self._rebuild_tray_menu()
 
     def _toggle_click_through(self, checked: bool) -> None:

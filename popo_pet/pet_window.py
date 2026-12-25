@@ -26,6 +26,7 @@ from PySide6.QtWidgets import QMenu, QWidget
 from .brain import BrainEvent, PopoBrain
 from .config import PetSettings, get_preferred_font_family
 from .effects import ParticleSystem, Treat
+from .face_rig import apply_head_transform, paint_tracking_pupils
 from .input_monitor import GlobalInputMonitor, InputSnapshot
 from .sprites import SpriteBank
 
@@ -238,13 +239,13 @@ class PopoPetWindow(QWidget):
     def _head_top_y(self) -> float:
         """Return visual top-of-head Y inside window coordinates for snug bubble/particle placement."""
         sprite = self.brain.current_sprite_name()
-        if sprite == "summer_sploot":
+        if sprite.startswith("summer_sploot"):
             frac = 0.50
-        elif sprite == "sleep_curl":
+        elif sprite.startswith("sleep_curl"):
             frac = 0.34
-        elif sprite == "peek_work":
+        elif sprite.startswith("peek_work"):
             frac = 0.14
-        elif sprite in ("walk_1", "walk_2"):
+        elif sprite.startswith(("walk_1", "walk_2")):
             frac = 0.16
         else:
             frac = 0.08
@@ -497,16 +498,10 @@ class PopoPetWindow(QWidget):
         draw_x = -self.sprite_px * 0.5
         draw_y = -(pivot_y - BUBBLE_HEADROOM)
 
-        if sprite_name == "work_desk_mouse" and "work_desk_mouse_base" in self.sprites.available:
-            self._draw_live_mouse_rig(painter, draw_x, draw_y, dpr)
+        if sprite_name in ("work_desk_mouse", "work_desk_mouse_sweater") and f"{sprite_name}_base" in self.sprites.available:
+            self._draw_live_mouse_rig(painter, sprite_name, draw_x, draw_y, dpr)
         else:
-            pm = self.sprites.get(
-                sprite_name,
-                self.sprite_px,
-                flip_x=self.brain.facing_left,
-                dpr=dpr,
-            )
-            painter.drawPixmap(int(round(draw_x)), int(round(draw_y)), pm)
+            self._draw_tracked_sprite(painter, sprite_name, draw_x, draw_y, dpr)
         painter.restore()
 
         # 2. Draw cute floating particles (hearts, Zzz, bite badge, tap sparks, click rings)
@@ -516,20 +511,95 @@ class PopoPetWindow(QWidget):
         if self._speech_text and self._speech_timer > 0.0 and self.settings.show_bubbles:
             self._draw_speech_bubble(painter)
 
-    def _draw_live_mouse_rig(self, painter: QPainter, draw_x: float, draw_y: float, dpr: float) -> None:
-        """Composite full-body Popo + real-time sheared forearm + gliding paw & wireless mouse."""
+    def _use_face_rig(self) -> bool:
+        """Only activate head/eye rig while gaze is actively deflected; at rest render 100% untouched original sprite!"""
+        if self.brain.state == "sleep":
+            return False
+        return (
+            abs(self.brain.head_look_x) > 0.012
+            or abs(self.brain.head_look_y) > 0.012
+            or abs(self.brain.eye_look_x) > 0.012
+            or abs(self.brain.eye_look_y) > 0.012
+        )
+
+    def _draw_tracked_sprite(
+        self,
+        painter: QPainter,
+        sprite_name: str,
+        draw_x: float,
+        draw_y: float,
+        dpr: float,
+    ) -> None:
+        """Render Popo with live neck-pivoted head turning & hand-drawn eye tracking (supports flip_x)."""
+        flip_x = self.brain.facing_left
+        if not self._use_face_rig():
+            pm = self.sprites.get(sprite_name, self.sprite_px, flip_x=flip_x, dpr=dpr)
+            painter.drawPixmap(int(round(draw_x)), int(round(draw_y)), pm)
+            return
+
+        rig, pm_body, pm_head, pm_pupils = self.sprites.get_face_pixmaps(sprite_name, self.sprite_px, dpr=dpr)
+        if not rig.has_head_split and not rig.has_eyes:
+            pm = self.sprites.get(sprite_name, self.sprite_px, flip_x=flip_x, dpr=dpr)
+            painter.drawPixmap(int(round(draw_x)), int(round(draw_y)), pm)
+            return
+
+        scale = self.sprite_px / 320.0
+        ix, iy = int(round(draw_x)), int(round(draw_y))
+        sign_x = -1.0 if flip_x else 1.0
+        head_x = self.brain.head_look_x * sign_x
+        head_y = self.brain.head_look_y
+        eye_x = self.brain.eye_look_x * sign_x
+        eye_y = self.brain.eye_look_y
+
+        painter.save()
+        if flip_x:
+            # Mirror symmetrically around sprite center (x=0 because draw_x == -sprite_px/2)
+            painter.scale(-1.0, 1.0)
+
+        painter.drawPixmap(ix, iy, pm_body)
+
+        if rig.has_head_split and rig.spec is not None and pm_head is not None:
+            painter.save()
+            apply_head_transform(painter, rig.spec, draw_x, draw_y, scale, head_x, head_y)
+            painter.drawPixmap(ix, iy, pm_head)
+            if rig.has_eyes:
+                paint_tracking_pupils(painter, rig, pm_pupils, draw_x, draw_y, scale, eye_x, eye_y)
+            painter.restore()
+        elif rig.has_eyes:
+            paint_tracking_pupils(painter, rig, pm_pupils, draw_x, draw_y, scale, eye_x, eye_y)
+
+        painter.restore()
+
+    def _draw_live_mouse_rig(
+        self,
+        painter: QPainter,
+        rig_prefix: str,
+        draw_x: float,
+        draw_y: float,
+        dpr: float,
+    ) -> None:
+        """Composite full-body Popo + sheared forearm + gliding paw & wireless mouse + live head/eye tracking."""
         scale = self.sprite_px / 320.0
         # Clamp within pastel-blue mousepad bounds so white mouse never spills off the pad!
         mdx = max(-14.5, min(14.5, self.brain.mouse_pad_x * 14.5)) * scale
         mdy_raw = max(-4.5, min(3.5, self.brain.mouse_pad_y * 4.0))
         mdy = (mdy_raw + self.brain.mouse_click_press * 2.2) * scale
 
-        pm_base = self.sprites.get("work_desk_mouse_base", self.sprite_px, flip_x=False, dpr=dpr)
-        pm_arm = self.sprites.get("work_desk_mouse_arm", self.sprite_px, flip_x=False, dpr=dpr)
-        pm_paw = self.sprites.get("work_desk_mouse_paw", self.sprite_px, flip_x=False, dpr=dpr)
+        base_name = f"{rig_prefix}_base"
+        pm_arm = self.sprites.get(f"{rig_prefix}_arm", self.sprite_px, flip_x=False, dpr=dpr)
+        pm_paw = self.sprites.get(f"{rig_prefix}_paw", self.sprite_px, flip_x=False, dpr=dpr)
 
         ix, iy = int(round(draw_x)), int(round(draw_y))
-        painter.drawPixmap(ix, iy, pm_base)
+        use_gaze = self._use_face_rig()
+        rig = None
+        pm_head = None
+        pm_pupils = None
+        if use_gaze:
+            rig, pm_body, pm_head, pm_pupils = self.sprites.get_face_pixmaps(base_name, self.sprite_px, dpr=dpr)
+            painter.drawPixmap(ix, iy, pm_body)
+        else:
+            pm_base = self.sprites.get(base_name, self.sprite_px, flip_x=False, dpr=dpr)
+            painter.drawPixmap(ix, iy, pm_base)
 
         # Sheared forearm anchored seamlessly at Popo's right shoulder -> wrist
         shoulder_y_local = draw_y + RIG_SHOULDER_Y * scale
@@ -545,6 +615,44 @@ class PopoPetWindow(QWidget):
 
         # Rigidly translated taupe paw + white wireless mouse gliding smoothly over the pad
         painter.drawPixmap(QPointF(draw_x + mdx, draw_y + mdy), pm_paw)
+
+        # Live neck-pivoted head + synchronized hand-drawn tracking pupils on top!
+        if use_gaze and rig is not None:
+            if rig.has_head_split and rig.spec is not None and pm_head is not None:
+                painter.save()
+                apply_head_transform(
+                    painter,
+                    rig.spec,
+                    draw_x,
+                    draw_y,
+                    scale,
+                    self.brain.head_look_x,
+                    self.brain.head_look_y,
+                )
+                painter.drawPixmap(ix, iy, pm_head)
+                if rig.has_eyes:
+                    paint_tracking_pupils(
+                        painter,
+                        rig,
+                        pm_pupils,
+                        draw_x,
+                        draw_y,
+                        scale,
+                        self.brain.eye_look_x,
+                        self.brain.eye_look_y,
+                    )
+                painter.restore()
+            elif rig.has_eyes:
+                paint_tracking_pupils(
+                    painter,
+                    rig,
+                    pm_pupils,
+                    draw_x,
+                    draw_y,
+                    scale,
+                    self.brain.eye_look_x,
+                    self.brain.eye_look_y,
+                )
 
     def _draw_speech_bubble(self, painter: QPainter) -> None:
         # Smooth fade in/out
